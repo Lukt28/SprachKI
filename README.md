@@ -9,6 +9,9 @@ Kein Mac nötig, keine App-Store-Freigabe, keine laufenden Kosten: Die App ist e
 **Web-App (PWA)**, die du dir über Safari auf den Home-Bildschirm legst. Danach sieht und
 verhält sie sich wie eine normale iPhone-App.
 
+> **Außerdem im Repository:** [`kosten/`](kosten/) — ein Tracker, der die Kosten von Bahn &
+> Carsharing mit denen eines eigenen Autos vergleicht. Läuft unter `…/SprachKI/kosten/`.
+
 ---
 
 ## Was drin ist

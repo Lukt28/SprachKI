@@ -1,0 +1,18 @@
+{
+  "name": "Mobilitätskosten — Bahn & Carsharing statt Auto",
+  "short_name": "Mobilität",
+  "description": "Was kosten Bahn und Carsharing im Vergleich zu einem eigenen Auto?",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a0f1f",
+  "theme_color": "#1a0f1f",
+  "categories": ["finance", "travel"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mobilitätskosten</title>
+<meta name="claude:search" content="Ein Kostentracker für ein Leben ohne eigenes Auto: Bahnfahrten, Carsharing, Taxi und Abos wie das Deutschlandticket erfassen und mit den Kosten eines eigenen Autos vergleichen. Zeigt die Ersparnis seit Beginn, Monatsbalken, eine kumulierte Kurve und die Aufschlüsselung der Autokosten. Dunkle, app-artige Oberfläche mit Tab-Leiste, ähnlich einem Haushaltsbuch oder Fahrtenbuch.">
+<meta name="description" content="Was kosten Bahn und Carsharing im Vergleich zu einem eigenen Auto?">
+<meta name="theme-color" content="#1a0f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mobilität">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+
+<main id="main">
+
+  <!-- ══════════ ÜBERSICHT ══════════ -->
+  <section class="view" id="v-uebersicht">
+    <div class="demo-bar" id="demo-bar" hidden>
+      <span>Du siehst Beispieldaten.</span>
+      <button class="link" id="demo-clear" type="button">Löschen und selbst starten</button>
+    </div>
+
+    <header class="hero">
+      <p class="kicker" id="hero-kicker">Ohne eigenes Auto</p>
+      <h1 id="hero-title">—</h1>
+      <p class="lede" id="hero-lede"></p>
+    </header>
+
+    <div class="chart-wrap">
+      <svg id="chart" role="img" aria-label="Kumulierte Kosten: du gegen ein eigenes Auto"></svg>
+    </div>
+
+    <div class="figs" id="figs"></div>
+
+    <h2>Monat für Monat</h2>
+    <div class="months" id="months"></div>
+
+    <div class="cols">
+      <div>
+        <h2>Wofür du zahlst</h2>
+        <div class="bars" id="by-cat"></div>
+      </div>
+      <div>
+        <h2>Was ein Auto gekostet hätte</h2>
+        <div class="bars" id="by-car"></div>
+      </div>
+    </div>
+    <p class="note" id="insight"></p>
+  </section>
+
+  <!-- ══════════ ERFASSEN ══════════ -->
+  <section class="view" id="v-erfassen" hidden>
+    <h1 class="title" id="form-title">Fahrt erfassen</h1>
+
+    <div class="quick" id="quick"></div>
+
+    <form id="f-entry" autocomplete="off">
+      <fieldset class="cats" id="cat-pick">
+        <legend>Was?</legend>
+      </fieldset>
+
+      <div class="row2">
+        <label>Betrag
+          <span class="unit-in"><input id="e-amount" type="text" inputmode="decimal" placeholder="0,00" required><i>€</i></span>
+        </label>
+        <label>Datum
+          <input id="e-date" type="date" required>
+        </label>
+      </div>
+
+      <label>Strecke
+        <span class="unit-in"><input id="e-km" type="text" inputmode="decimal" placeholder="optional"><i>km</i></span>
+        <small>So weit wärst du mit dem eigenen Auto gefahren. Fließt in Sprit und Verschleiß ein.</small>
+      </label>
+
+      <label>Notiz
+        <input id="e-note" type="text" placeholder="z. B. Ikea, Oma besuchen, Pendeln">
+      </label>
+
+      <label class="check">
+        <input id="e-both" type="checkbox">
+        <span>Wäre auch mit Auto angefallen <small>z. B. ein Flug oder eine Fernreise, die du sowieso mit dem Zug machen würdest</small></span>
+      </label>
+
+      <div class="actions">
+        <button class="btn" type="submit" id="e-save">Speichern</button>
+        <button class="btn ghost" type="button" id="e-cancel" hidden>Abbrechen</button>
+      </div>
+    </form>
+
+    <h2>Abos und Monatskarten</h2>
+    <p class="note">Werden jeden Monat voll gezählt, in dem sie laufen.</p>
+    <div class="list" id="subs"></div>
+
+    <form id="f-sub" class="sub-form" autocomplete="off">
+      <div class="row2">
+        <label>Name
+          <input id="s-name" type="text" placeholder="Deutschlandticket" required>
+        </label>
+        <label>Pro Monat
+          <span class="unit-in"><input id="s-amount" type="text" inputmode="decimal" placeholder="63,00" required><i>€</i></span>
+        </label>
+      </div>
+      <div class="row2">
+        <label>Ab Monat
+          <input id="s-start" type="month" required>
+        </label>
+        <label>Bis Monat
+          <input id="s-end" type="month">
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit" id="s-save">Abo hinzufügen</button>
+        <button class="btn ghost" type="button" id="s-cancel" hidden>Abbrechen</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ══════════ FAHRTEN ══════════ -->
+  <section class="view" id="v-fahrten" hidden>
+    <h1 class="title">Fahrten</h1>
+    <div class="chips" id="list-filter"></div>
+    <div id="entries"></div>
+  </section>
+
+  <!-- ══════════ AUTO ══════════ -->
+  <section class="view" id="v-auto" hidden>
+    <h1 class="title">Dein gedachtes Auto</h1>
+    <p class="note">Damit wird gerechnet. Die Vorlagen sind grobe Durchschnittswerte — trag deine eigenen ein, wenn du sie kennst.</p>
+
+    <div class="chips" id="presets"></div>
+
+    <form id="f-car" autocomplete="off">
+      <h3>Feste Kosten pro Monat</h3>
+      <div class="grid" id="car-fix"></div>
+
+      <h3>Pro gefahrenem Kilometer</h3>
+      <div class="grid">
+        <label>Antrieb
+          <select id="c-antrieb">
+            <option value="benzin">Benzin</option>
+            <option value="diesel">Diesel</option>
+            <option value="elektro">Elektro</option>
+          </select>
+        </label>
+        <label><span id="l-verbrauch">Verbrauch</span>
+          <span class="unit-in"><input id="c-verbrauch" type="text" inputmode="decimal"><i id="u-verbrauch">l/100 km</i></span>
+        </label>
+        <label><span id="l-preis">Preis</span>
+          <span class="unit-in"><input id="c-preis" type="text" inputmode="decimal"><i id="u-preis">€/l</i></span>
+        </label>
+        <label>Verschleiß
+          <span class="unit-in"><input id="c-verschleiss" type="text" inputmode="decimal"><i>ct/km</i></span>
+        </label>
+      </div>
+
+      <h3>Fahrten, die du nicht einträgst</h3>
+      <div class="grid">
+        <label>Zusätzlich pro Monat
+          <span class="unit-in"><input id="c-kmPauschale" type="text" inputmode="decimal"><i>km</i></span>
+          <small>Einkauf, kurze Wege — was du mit Auto zusätzlich fahren würdest.</small>
+        </label>
+        <label>Vergleich ab
+          <input id="c-start" type="date">
+          <small>Ab hier laufen die Fixkosten des Autos.</small>
+        </label>
+      </div>
+    </form>
+
+    <div class="sum" id="car-sum"></div>
+
+    <h2>Daten</h2>
+    <p class="note">Alles bleibt nur auf diesem Gerät gespeichert. Sichere es ab und zu.</p>
+    <div class="actions wrap">
+      <button class="btn ghost" type="button" id="d-export">Sicherung herunterladen</button>
+      <button class="btn ghost" type="button" id="d-copy">Sicherung kopieren</button>
+      <label class="btn ghost file">Sicherung einspielen<input id="d-import" type="file" accept="application/json,.json"></label>
+      <button class="btn danger" type="button" id="d-reset">Alles löschen</button>
+    </div>
+    <textarea id="d-paste" rows="3" placeholder="…oder eine kopierte Sicherung hier einfügen"></textarea>
+    <div class="actions"><button class="btn ghost" type="button" id="d-paste-go">Eingefügte Sicherung laden</button></div>
+  </section>
+
+</main>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <a href="#uebersicht" data-v="uebersicht"><svg viewBox="0 0 24 24"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg><span>Übersicht</span></a>
+  <a href="#erfassen" data-v="erfassen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Erfassen</span></a>
+  <a href="#fahrten" data-v="fahrten"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Fahrten</span></a>
+  <a href="#auto" data-v="auto"><svg viewBox="0 0 24 24"><path d="M5 16h14M3 16v-3l2-5h14l2 5v3h-2M5 16H3"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>Auto</span></a>
+</nav>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="dialog-text">
+    <p id="dialog-text"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="dialog-no">Abbrechen</button>
+      <button class="btn danger" type="button" id="dialog-yes">Ja</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toast-text"></span>
+  <button class="link" type="button" id="toast-undo" hidden>Rückgängig</button>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>

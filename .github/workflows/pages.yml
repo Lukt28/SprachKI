@@ -34,7 +34,8 @@ jobs:
                    icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png; do
             test -f "$f" || { echo "Fehlt: $f"; exit 1; }
           done
-          for f in $(find js -name '*.js') sw.js; do node --check "$f"; done
+          for f in $(find js -name '*.js') sw.js kosten/app.js kosten/sw.js; do node --check "$f"; done
+          node -e "JSON.parse(require('fs').readFileSync('kosten/manifest.webmanifest','utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
           echo "Alles da."
 
