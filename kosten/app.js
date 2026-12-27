@@ -1,5 +1,7 @@
 // Mobilitätskosten — was kosten Bahn & Carsharing im Vergleich zu einem eigenen Auto?
-// Alles läuft im Browser, die Daten liegen nur in localStorage dieses Geräts.
+// Als Home-Bildschirm-App liegen die Daten in localStorage dieses Geräts.
+// Auf claude.ai liegen sie im privaten Online-Speicher des Kontos (db-Capability),
+// weil der Browserspeicher dort nicht erhalten bleibt.
 (() => {
 'use strict';
 
@@ -116,11 +118,180 @@ function normalize(s) {
   };
 }
 
+function readLocal() {
+  try { const raw = localStorage.getItem(KEY); return raw ? normalize(JSON.parse(raw)) : null; }
+  catch { return null; }
+}
+
+const HAS_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+// local: localStorage · loading: wartet auf den Online-Speicher · cloud: Online-Speicher
+let mode = HAS_CLAUDE ? 'loading' : 'local';
 let S = load();
 let storageOk = true;
 function save() {
+  if (mode === 'cloud') { push(); return; }
+  if (mode === 'loading') return;
   try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; }
   catch (err) { if (storageOk) toast('Speichern ist in diesem Browser nicht möglich.'); storageOk = false; }
+}
+
+/* ───────────── Online-Speicher (nur auf claude.ai) ─────────────
+   data/users/<id>/settings              { v, start, demo, car }
+   data/users/<id>/settings/entries/<id> eine Fahrt pro Dokument
+   data/users/<id>/settings/subs/<id>    ein Abo pro Dokument
+   Beispieldaten werden nie gespeichert. */
+
+const cloud = {
+  setRef: null, colE: null, colS: null,
+  remote: { e: [], s: [], set: null },
+  synced: { e: new Map(), s: new Map(), set: null },
+  setTimer: null, setPending: false, inflight: new Map(), lastFail: 0,
+};
+
+const bodyE = x => ({ id: x.id, date: x.date, cat: x.cat, amount: x.amount, km: x.km, note: x.note, both: x.both });
+const bodyS = x => ({ id: x.id, name: x.name, amount: x.amount, start: x.start, end: x.end });
+const bodySet = () => ({ v: 1, start: S.start, demo: !!S.demo, car: S.car });
+
+// Pro Dokument immer nur ein Schreibvorgang gleichzeitig
+function write(path, fn) {
+  const prev = cloud.inflight.get(path) || Promise.resolve();
+  const p = prev.catch(() => {}).then(fn);
+  cloud.inflight.set(path, p.catch(() => {}));
+  return p;
+}
+
+function failed(err) {
+  if (Date.now() - cloud.lastFail < 3000) return;
+  cloud.lastFail = Date.now();
+  toast(err && err.code === 'quota_exceeded'
+    ? 'Der Speicher ist voll. Lösch alte Einträge, dann klappt es wieder.'
+    : 'Konnte nicht speichern. Prüf die Verbindung — beim nächsten Speichern wird es erneut versucht.');
+}
+
+function syncList(kind, items, body, col) {
+  const had = cloud.synced[kind];
+  const want = new Map(items.filter(x => !x.demo).map(x => [x.id, JSON.stringify(body(x))]));
+  for (const [id, json] of want) {
+    if (had.get(id) === json) continue;
+    const old = had.get(id);
+    had.set(id, json);
+    const ref = col.doc(id);
+    write(ref.path, () => ref.set(JSON.parse(json))).catch(err => {
+      if (had.get(id) === json) { if (old === undefined) had.delete(id); else had.set(id, old); }
+      failed(err);
+    });
+  }
+  for (const [id, old] of had) {
+    if (want.has(id)) continue;
+    had.delete(id);
+    const ref = col.doc(id);
+    write(ref.path, () => ref.delete()).catch(err => { if (!had.has(id)) had.set(id, old); failed(err); });
+  }
+}
+
+function push() {
+  syncList('e', S.entries, bodyE, cloud.colE);
+  syncList('s', S.subs, bodyS, cloud.colS);
+  if (JSON.stringify(bodySet()) === cloud.synced.set) return;
+  // Einstellungen ändern sich beim Tippen: eine Schreibung pro Pause
+  cloud.setPending = true;
+  clearTimeout(cloud.setTimer);
+  cloud.setTimer = setTimeout(() => {
+    const json = JSON.stringify(bodySet()), old = cloud.synced.set;
+    if (json === old) { cloud.setPending = false; return; }
+    cloud.synced.set = json;
+    write(cloud.setRef.path, () => cloud.setRef.set(JSON.parse(json)))
+      .then(() => { if (cloud.synced.set === json) cloud.setPending = false; })
+      .catch(err => { cloud.synced.set = old; cloud.setPending = false; failed(err); });
+  }, 600);
+}
+
+function showSync(text) {
+  $('sync').textContent = text || '';
+  $('sync').hidden = !text;
+}
+
+function applyRemote() {
+  const r = cloud.remote, set = r.set || {};
+  const next = normalize({ start: set.start, demo: false, car: set.car, entries: r.e, subs: r.s });
+  const keep = cloud.setPending ? S : null;
+  const demo = keep ? keep.demo : !!set.demo;
+  if (demo) {
+    const d = S.entries.some(x => x.demo) || S.subs.some(x => x.demo) ? S : demoState();
+    next.entries = [...d.entries.filter(x => x.demo), ...next.entries];
+    next.subs = [...d.subs.filter(x => x.demo), ...next.subs];
+    if (!set.start) next.start = d.start;
+  }
+  next.demo = demo;
+  if (keep) { next.start = keep.start; next.car = keep.car; }
+  S = next;
+  cloud.synced.e = new Map(S.entries.filter(x => !x.demo).map(x => [x.id, JSON.stringify(bodyE(x))]));
+  cloud.synced.s = new Map(S.subs.filter(x => !x.demo).map(x => [x.id, JSON.stringify(bodyS(x))]));
+  if (!keep) cloud.synced.set = r.set ? JSON.stringify(bodySet()) : null;
+}
+
+function firstLoad() {
+  const r = cloud.remote;
+  mode = 'cloud';
+  if (!r.set && !r.e.length && !r.s.length) {
+    // Noch nichts gespeichert: frühere Einträge aus diesem Browser übernehmen, sonst Beispieldaten
+    const local = readLocal();
+    if (local && !local.demo && (local.entries.length || local.subs.length)) {
+      S = local; push();
+      toast('Deine bisherigen Einträge wurden übernommen.');
+    } else {
+      S = demoState();
+    }
+  } else {
+    applyRemote();
+  }
+  showSync('');
+  document.body.classList.remove('loading');
+  resetForm(); resetSub(); renderAll();
+}
+
+function fallbackLocal(text) {
+  mode = 'local';
+  S = load();
+  showSync(text);
+  document.body.classList.remove('loading');
+  resetForm(); resetSub(); renderAll();
+}
+
+async function connectCloud() {
+  showSync('Lade deine Daten …');
+  const slow = setTimeout(() => { if (mode === 'loading') showSync('Der Online-Speicher antwortet noch nicht. Einen Moment …'); }, 10000);
+  let db = null, user = null, id = null;
+  try {
+    [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    id = db && user ? await user.id() : null;
+  } catch (err) { console.warn('Online-Speicher nicht verfügbar', err); }
+  if (!id) {
+    clearTimeout(slow);
+    fallbackLocal('Ohne Anmeldung bei claude.ai kann diese Seite nichts dauerhaft speichern. Deine Eingaben gehen beim Schließen verloren.');
+    return;
+  }
+  cloud.setRef = db.doc(`data/users/${id}/settings`);
+  cloud.colE = cloud.setRef.collection('entries');
+  cloud.colS = cloud.setRef.collection('subs');
+  const got = { e: false, s: false, set: false };
+  const update = () => {
+    if (mode === 'loading') {
+      if (!(got.e && got.s && got.set)) return;
+      clearTimeout(slow);
+      firstLoad();
+    } else if (mode === 'cloud') {
+      applyRemote(); renderAll();
+    }
+  };
+  const onErr = () => {
+    clearTimeout(slow);
+    if (mode === 'loading') fallbackLocal('Deine Daten konnten nicht geladen werden. Lade die Seite später neu — Eingaben von jetzt gehen beim Schließen verloren.');
+    else showSync('Die Verbindung zum Online-Speicher ist abgerissen. Lade die Seite neu, bevor du weiter einträgst.');
+  };
+  cloud.colE.onSnapshot(snap => { cloud.remote.e = snap.docs.map(d => d.data()); if (!snap.metadata.fromCache) got.e = true; update(); }, onErr);
+  cloud.colS.onSnapshot(snap => { cloud.remote.s = snap.docs.map(d => d.data()); if (!snap.metadata.fromCache) got.s = true; update(); }, onErr);
+  cloud.setRef.onSnapshot(snap => { cloud.remote.set = snap.exists ? snap.data() : null; if (!snap.metadata.fromCache) got.set = true; update(); }, onErr);
 }
 
 function dropDemo() {
@@ -593,6 +764,9 @@ function importText(text) {
 /* ───────────── Alles zeichnen ───────────── */
 
 function renderAll() {
+  $('d-note').textContent = mode === 'cloud'
+    ? 'Deine Daten liegen privat in deinem claude.ai-Konto — nur du siehst sie. Eine Sicherung schadet trotzdem nicht.'
+    : 'Alles bleibt nur auf diesem Gerät gespeichert. Sichere es ab und zu.';
   renderOverview(); renderList(); renderSubs(); renderCar(); renderQuick();
 }
 
@@ -686,7 +860,12 @@ addEventListener('claude:export', e => e.detail.setRows('#entries', S.entries.ma
 /* ───────────── Start ───────────── */
 
 resetForm(); resetSub(); renderAll(); route();
-try { if (!localStorage.getItem(KEY)) save(); } catch { /* kein Speicher: App läuft trotzdem */ }
+if (HAS_CLAUDE) {
+  document.body.classList.add('loading');
+  connectCloud();
+} else {
+  try { if (!localStorage.getItem(KEY)) save(); } catch { /* kein Speicher: App läuft trotzdem */ }
+}
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
