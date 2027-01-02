@@ -1,0 +1,8 @@
+{"level": 3, "use": "personal", "core": "Wie viel ich ohne eigenes Auto gespart habe: meine Ausgaben für Bahn & Carsharing gegen die Kosten eines Autos seit Startdatum; Beträge schnell per Tipp erfassen", "asked": "", "theme": false, "build": "subs",
+ "things": ["Fahrkarte mit Abriss", "Tankanzeige", "Bahnsteig-Anzeigetafel", "Kassenbon", "Sparschwein", "Zwei Gleise nebeneinander"],
+ "ideas": [
+  {"name": "Zwei Gleise", "body": "zwei waagrechte Balken wie Gleise: Auto (lang, dusk) über Du (kurz, rose), Lücke dazwischen ist die Ersparnis", "holds": "Balkenlängen = Kosten, Hero = Differenz", "detail": "keine Schwellen, keine Züge", "own": false, "ground": "#1a0f1f #24162b #ff8fa3 #8f7aa8 dark #1a0f1f", "type": "default", "rows": "Monat links, Betrag rechts", "fit": 5, "calm": false},
+  {"name": "Fahrkarte", "body": "rose Fahrkarte mit gestanztem Rand, Betrag groß darauf", "holds": "Karte trägt die Ersparnis", "detail": "kein Barcode", "own": false, "ground": "#1a0f1f #ff8fa3 #2f1f37", "type": "rounded", "rows": "Abrisse als Monate", "fit": 3, "calm": false},
+  {"name": "Abfahrtstafel", "body": "dunkle Anzeigetafel mit gelblichen Ziffern", "holds": "Zeilen: Du, Auto, Ersparnis", "detail": "keine Uhrzeiten", "own": false, "ground": "#111318 #f2c94c #2a2e36", "type": "default", "rows": "Tafelzeilen", "fit": 3, "calm": false},
+  {"name": "Ruhige Karte", "body": "weiße Karte, Tinte, eine Akzentfarbe für die Balken", "holds": "Zahl oben, zwei Balken darunter", "detail": "kein Objekt", "own": false, "ground": "#ffffff #1c1c1e #c2185b dark #1c1c1e", "type": "default", "rows": "Monat und Betrag", "fit": 4, "calm": true}
+ ]}
