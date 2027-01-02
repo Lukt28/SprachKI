@@ -3,11 +3,8 @@
 Eine kleine iPhone-Web-App, die mitrechnet, was dich dein Leben ohne Auto kostet — und was
 ein eigenes Auto im selben Zeitraum gekostet hätte.
 
-Läuft komplett im Browser, offline, ohne Konto und ohne Server. Als Home-Bildschirm-App liegen die Daten nur auf
-deinem Gerät (über „Sicherung herunterladen/kopieren" kannst du sie sichern und umziehen).
-
-Läuft die Seite auf claude.ai, speichert sie stattdessen im privaten Online-Speicher deines
-claude.ai-Kontos — dort bleibt der Browserspeicher nicht erhalten.
+Läuft komplett im Browser, offline, ohne Konto und ohne Server. Die Daten liegen nur auf
+deinem Gerät — nirgends sonst (über „Sicherung herunterladen/kopieren" kannst du sie sichern und umziehen).
 
 ## Aufs iPhone
 
